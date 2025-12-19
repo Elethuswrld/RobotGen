@@ -9,7 +9,8 @@
     "build:dev": "vite build --mode development",
     "lint": "eslint .",
     "preview": "vite preview",
-    "test:backtest": "jest --config jest.config.cjs supabase/functions/backtesting-engine/backtest.test.ts"
+    "test:backtest": "jest --config jest.config.cjs supabase/functions/backtesting-engine/backtest.test.ts",
+    "test:validation": "jest --config jest.config.cjs supabase/functions/validation.test.ts"
   },
   "dependencies": {
     "@hookform/resolvers": "^3.10.0",

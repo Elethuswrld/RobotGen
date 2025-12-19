@@ -70,8 +70,14 @@ test("validateBrokerConfig: reject plaintext apiSecret", () => {
     name: "Binance",
     apiSecret: "my-secret-key",
   };
-  expect(() => validateBrokerConfig(invalid)).toThrow(ValidationError);
-  expect(() => validateBrokerConfig(invalid)).toThrow(/plaintext secrets/i);
+  const error = expect(() => validateBrokerConfig(invalid)).toThrow(ValidationError);
+  try {
+    validateBrokerConfig(invalid);
+  } catch (e) {
+    if (e instanceof ValidationError) {
+      expect(e.fieldErrors.apiSecret[0]).toContain("Plaintext secrets are not allowed");
+    }
+  }
 });
 
 test("validateBrokerConfig: exchange adapter requires secret_id", () => {

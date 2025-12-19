@@ -8,6 +8,10 @@ const corsHeaders = {
 const SUPABASE_URL = Deno.env.get('SUPABASE_URL');
 const SERVICE_ROLE_KEY = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY');
 
+// Import validation (Node: use "../validation"; Deno: adjust path as needed)
+// For Deno Edge Functions, this would import from a co-located validation.ts file.
+// For now, validation logic is inlined below.
+
 // Types
 type BrokerType = "mt5" | "mt4" | "ctrader" | "binance" | "bybit" | "okx" | "deriv";
 
@@ -441,18 +445,68 @@ serve(async (req) => {
     
     console.log('Broker Adapter:', { action, brokerType: broker?.type });
     
-    // Basic validation: require api keys for exchanges
-    if (["binance", "bybit", "okx"].includes(broker?.type) && (!broker?.apiKey || (typeof broker.apiKey === 'string' && broker.apiKey.length < 8))) {
-      return new Response(JSON.stringify({ success: false, error: 'API key is required for this broker' }), {
+    // Validation: Reject plaintext apiSecret
+    if (broker?.apiSecret) {
+      return new Response(JSON.stringify({ 
+        success: false, 
+        error: 'Do not send apiSecret in requests. Use secure broker secrets flow (store secret server-side and pass secret_id).' 
+      }), {
         status: 400,
         headers: { ...corsHeaders, 'Content-Type': 'application/json' },
       });
     }
 
-    // SECURITY: Do not accept raw secrets from clients. The client must not send apiSecret in the request body.
-    // Instead, clients should store secrets via the `store_broker_secret` RPC/function and pass a `secret_id`.
-    if (broker?.apiSecret) {
-      return new Response(JSON.stringify({ success: false, error: 'Do not send apiSecret in requests. Use secure broker secrets flow (store secret server-side and pass secret_id).' }), {
+    // Validation: Require API keys for exchange adapters
+    if (["binance", "bybit", "okx"].includes(broker?.type)) {
+      if (!broker?.apiKey || (typeof broker.apiKey === 'string' && broker.apiKey.length < 8)) {
+        return new Response(JSON.stringify({ 
+          success: false, 
+          error: 'API key is required and must be at least 8 characters' 
+        }), {
+          status: 400,
+          headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+        });
+      }
+      if (!broker?.secret_id && !broker?.apiSecret) {
+        return new Response(JSON.stringify({ 
+          success: false, 
+          error: `${broker.type} adapter requires secret_id (encrypted broker secret stored server-side)` 
+        }), {
+          status: 400,
+          headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+        });
+      }
+    }
+    
+    // Validation: Broker type must be in allowed list
+    const allowedTypes = ["mt5", "mt4", "ctrader", "binance", "bybit", "okx", "deriv"];
+    if (broker?.type && !allowedTypes.includes(broker.type)) {
+      return new Response(JSON.stringify({ 
+        success: false, 
+        error: `Broker type '${broker.type}' is not supported` 
+      }), {
+        status: 400,
+        headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+      });
+    }
+    
+    // Validation: Order volume must be within bounds
+    if (order?.volume && (order.volume <= 0 || order.volume > 1000)) {
+      return new Response(JSON.stringify({ 
+        success: false, 
+        error: 'Order volume must be between 0.01 and 1000' 
+      }), {
+        status: 400,
+        headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+      });
+    }
+    
+    // Validation: Order type must be valid
+    if (order?.type && !["market", "limit", "stop", "stop_limit"].includes(order.type)) {
+      return new Response(JSON.stringify({ 
+        success: false, 
+        error: `Order type '${order.type}' is not supported` 
+      }), {
         status: 400,
         headers: { ...corsHeaders, 'Content-Type': 'application/json' },
       });

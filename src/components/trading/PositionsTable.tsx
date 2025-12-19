@@ -3,6 +3,7 @@ import { Badge } from "@/components/ui/badge";
 import { X, XCircle } from "lucide-react";
 import type { Position } from "@/types/trading";
 
+import { Loader2, CheckCircle, AlertCircle } from "lucide-react";
 interface PositionsTableProps {
   positions: Position[];
   onClosePosition: (id: string) => void;
@@ -52,6 +53,7 @@ export const PositionsTable = ({ positions, onClosePosition, onCloseAll }: Posit
                 <th className="px-4 py-2 font-medium text-right">SL</th>
                 <th className="px-4 py-2 font-medium text-right">TP</th>
                 <th className="px-4 py-2 font-medium text-right">P/L</th>
+                 <th className="px-4 py-2 font-medium">Status</th>
                 <th className="px-4 py-2 font-medium"></th>
               </tr>
             </thead>
@@ -84,12 +86,38 @@ export const PositionsTable = ({ positions, onClosePosition, onCloseAll }: Posit
                   >
                     {pos.profit >= 0 ? "+" : ""}${pos.profit.toFixed(2)}
                   </td>
+                   <td className="px-4 py-3">
+                     {pos.status === "closing" && (
+                       <div className="flex items-center gap-1">
+                         <Loader2 className="w-4 h-4 animate-spin text-amber-500" />
+                         <span className="text-xs text-amber-600 font-medium">Closing</span>
+                       </div>
+                     )}
+                     {pos.status === "closed" && (
+                       <div className="flex items-center gap-1">
+                         <CheckCircle className="w-4 h-4 text-emerald-600" />
+                         <span className="text-xs text-emerald-600 font-medium">Closed</span>
+                       </div>
+                     )}
+                     {pos.status === "rejected" && (
+                       <div className="flex items-center gap-1">
+                         <AlertCircle className="w-4 h-4 text-destructive" />
+                         <span className="text-xs text-destructive font-medium">Rejected</span>
+                       </div>
+                     )}
+                     {(!pos.status || pos.status === "open" || pos.status === "pending") && (
+                       <Badge variant="outline" className="text-emerald-600 border-emerald-500/50">
+                         Open
+                       </Badge>
+                     )}
+                   </td>
                   <td className="px-4 py-3">
                     <Button
                       variant="ghost"
                       size="icon"
                       className="h-7 w-7 text-muted-foreground hover:text-destructive"
                       onClick={() => onClosePosition(pos.id)}
+                       disabled={pos.status === "closing" || pos.status === "closed"}
                     >
                       <X className="w-4 h-4" />
                     </Button>
@@ -99,7 +127,7 @@ export const PositionsTable = ({ positions, onClosePosition, onCloseAll }: Posit
             </tbody>
             <tfoot className="bg-secondary/30">
               <tr>
-                <td colSpan={8} className="px-4 py-2 text-right font-medium">
+                 <td colSpan={9} className="px-4 py-2 text-right font-medium">
                   Total P/L:
                 </td>
                 <td

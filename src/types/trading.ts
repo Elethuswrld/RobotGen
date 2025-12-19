@@ -34,6 +34,26 @@ export type Position = {
   status?: "open" | "closed" | "pending";
 };
 
+  export type PositionStatus = "open" | "closing" | "closed" | "rejected";
+
+  export type PositionWithReconciliation = {
+    id: string;
+    ticket: number;
+    symbol: string;
+    side: "buy" | "sell";
+    volume: number;
+    openPrice: number;
+    currentPrice: number;
+    sl: number;
+    tp: number;
+    profit: number;
+    openTime: number;
+    closeTime?: number;
+    closePrice?: number;
+    status: PositionStatus;
+    reason?: string; // "user_close", "tp_hit", "sl_hit", "margin_call"
+    commandId?: string; // Pending close command ID
+  };
 export type Order = {
   id: string;
   ticket: number;
